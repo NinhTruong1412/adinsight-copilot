@@ -1,0 +1,143 @@
+# Parameters of the simulated publisher: three apps monetised with AdMob mediation.
+# Every number here is invented for the simulation (see DATA.md). `seed`, `start_date`
+# and `days` can be overridden with SIM_SEED, SIM_START_DATE and SIM_DAYS.
+seed: 42
+start_date: 2026-05-01
+days: 120
+# The apps launched before start_date: 180 days are simulated first and not written, so the
+# window opens with returning users (DAU 6-10x daily installs, as in a live app).
+warmup_days: 180
+# Multiplies install volumes. 1.0 gives ~130k users and ~5M ad impressions; tests use ~0.03.
+scale: 1.0
+
+apps:
+  - app_id: app_qr
+    name: QR Scanner Pro
+    genre: utility
+    bundle_id: com.adinsight.qrscanner
+    admob_app_id: ca-app-pub-0000000000000001~1000000001
+    aliases: [QR, QR Scanner, app QR, quét QR]
+    platforms: {android: 0.8, ios: 0.2}
+    installs_per_day: 200
+    retention_d1: 0.30
+    retention_decay: 0.55      # P(active on day d) = retention_d1 * d^-decay * tail
+    sessions_mean: 1.7
+    formats: {banner: 2.0, interstitial: 1.0, app_open: 0.8}   # requests per session
+    ecpm_factor: 1.2
+    iap_rate: 0.0008           # purchases per user-day
+    first_version: "3.2.0"
+    release_offset_days: 6     # first in-window release on start_date + offset, then every 14 days
+    sdk_versions: ["24.4.0", "24.5.0", "24.6.0"]   # bumped at every third release
+    paid_channels: [google_ads, meta_ads, tiktok_ads]
+  - app_id: app_puzzle
+    name: Block Puzzle Go
+    genre: hyper-casual
+    bundle_id: com.adinsight.blockpuzzle
+    admob_app_id: ca-app-pub-0000000000000001~1000000002
+    aliases: [Puzzle, Block Puzzle, app puzzle, game xếp hình]
+    platforms: {android: 0.7, ios: 0.3}
+    installs_per_day: 320
+    retention_d1: 0.36
+    retention_decay: 0.60
+    sessions_mean: 2.4
+    formats: {banner: 1.8, interstitial: 1.8, rewarded: 0.5}
+    ecpm_factor: 1.0
+    iap_rate: 0.0015
+    first_version: "1.8.0"
+    release_offset_days: 10
+    sdk_versions: ["24.3.0", "24.5.0", "24.6.0"]
+    paid_channels: [google_ads, meta_ads, tiktok_ads, unity_ads]
+  - app_id: app_cats
+    name: Cats Merge Story
+    genre: casual
+    bundle_id: com.adinsight.catsmerge
+    admob_app_id: ca-app-pub-0000000000000001~1000000003
+    aliases: [Cats, Cats Merge, app mèo, game mèo]
+    platforms: {android: 0.6, ios: 0.4}
+    installs_per_day: 190
+    retention_d1: 0.42
+    retention_decay: 0.50
+    sessions_mean: 2.8
+    formats: {banner: 1.6, interstitial: 1.2, rewarded: 1.1}
+    ecpm_factor: 1.1
+    iap_rate: 0.004
+    first_version: "2.5.0"
+    release_offset_days: 3
+    sdk_versions: ["24.4.0", "24.5.0", "24.6.0"]
+    paid_channels: [google_ads, meta_ads, tiktok_ads, unity_ads]
+
+# Long-run churn: retention follows retention_d1 * d^-decay * exp(-(d-1)/tail_days), so DAU
+# levels off instead of growing forever (D30 ~4%, D90 ~1% for a casual game).
+retention_tail_days: 120
+
+release_every_days: 14
+release_adoption_days: 7       # logistic ramp: ~95% of active users updated after this many days
+
+# Install mix by tier, then by country within the tier. ecpm_factor scales prices within a tier.
+tiers:
+  T1: {install_share: 0.25, cpi: 1.0}
+  T2: {install_share: 0.30, cpi: 0.25}
+  T3: {install_share: 0.45, cpi: 0.06}
+countries:
+  US: {tier: T1, name: United States, weight: 0.45, ecpm_factor: 1.25}
+  GB: {tier: T1, name: United Kingdom, weight: 0.15, ecpm_factor: 1.0}
+  DE: {tier: T1, name: Germany, weight: 0.15, ecpm_factor: 0.95}
+  JP: {tier: T1, name: Japan, weight: 0.15, ecpm_factor: 0.9}
+  KR: {tier: T1, name: South Korea, weight: 0.10, ecpm_factor: 0.85}
+  BR: {tier: T2, name: Brazil, weight: 0.35, ecpm_factor: 1.0}
+  MX: {tier: T2, name: Mexico, weight: 0.25, ecpm_factor: 1.0}
+  TR: {tier: T2, name: Turkey, weight: 0.20, ecpm_factor: 0.9}
+  TH: {tier: T2, name: Thailand, weight: 0.20, ecpm_factor: 1.05}
+  VN: {tier: T3, name: Vietnam, weight: 0.20, ecpm_factor: 1.05}
+  IN: {tier: T3, name: India, weight: 0.40, ecpm_factor: 0.9}
+  ID: {tier: T3, name: Indonesia, weight: 0.25, ecpm_factor: 1.0}
+  PH: {tier: T3, name: Philippines, weight: 0.15, ecpm_factor: 1.1}
+
+# Ad formats: fill by tier, show rate (impressions / matched), CTR, mean eCPM (USD) by tier.
+formats:
+  banner:       {code: BANNER,       short: banner, fill: {T1: 0.95, T2: 0.90, T3: 0.82}, show_rate: 0.97, ctr: 0.008, ecpm: {T1: 1.40, T2: 0.50, T3: 0.20}}
+  interstitial: {code: INTERSTITIAL, short: inter,  fill: {T1: 0.97, T2: 0.93, T3: 0.86}, show_rate: 0.86, ctr: 0.015, ecpm: {T1: 17.0, T2: 5.5, T3: 1.8}}
+  rewarded:     {code: REWARDED,     short: reward, fill: {T1: 0.97, T2: 0.94, T3: 0.88}, show_rate: 0.92, ctr: 0.012, ecpm: {T1: 25.0, T2: 8.0, T3: 2.6}}
+  app_open:     {code: APP_OPEN,     short: appopen, fill: {T1: 0.93, T2: 0.88, T3: 0.80}, show_rate: 0.78, ctr: 0.010, ecpm: {T1: 11.0, T2: 3.5, T3: 1.1}}
+ecpm_sigma: 0.5                # log-normal spread of single-impression prices
+
+# Ad sources competing in each mediation group: price multiplier and win share by format.
+ad_sources:
+  admob_network: {name: AdMob Network, ecpm_factor: 1.00, share: {banner: 0.50, interstitial: 0.32, rewarded: 0.30, app_open: 0.60}}
+  applovin:      {name: AppLovin,      ecpm_factor: 1.10, share: {banner: 0.15, interstitial: 0.28, rewarded: 0.30, app_open: 0.15}}
+  meta:          {name: Meta Audience Network, ecpm_factor: 1.05, share: {banner: 0.20, interstitial: 0.20, rewarded: 0.15, app_open: 0.15}}
+  unity:         {name: Unity Ads,     ecpm_factor: 0.95, share: {banner: 0.05, interstitial: 0.10, rewarded: 0.15, app_open: 0.0}}
+  mintegral:     {name: Mintegral,     ecpm_factor: 0.90, share: {banner: 0.10, interstitial: 0.10, rewarded: 0.10, app_open: 0.10}}
+
+# eCPM seasonality: Monday first. Advertisers spend more at the end of a month.
+weekday_ecpm: [0.97, 0.98, 1.00, 1.01, 1.03, 1.02, 0.99]
+month_edge: {start_days: 3, start_factor: 0.96, end_days: 3, end_factor: 1.05}
+weekday_installs: [0.97, 0.96, 0.97, 0.99, 1.03, 1.05, 1.03]
+
+# UA: share of installs by channel, CPI multiplier, MMP media source. Organic has no cost.
+channels:
+  organic:    {share: 0.35, cpi_factor: 0.0, media_source: organic}
+  google_ads: {share: 0.30, cpi_factor: 1.0, media_source: googleadwords_int}
+  meta_ads:   {share: 0.15, cpi_factor: 1.1, media_source: Facebook Ads}
+  tiktok_ads: {share: 0.10, cpi_factor: 0.8, media_source: tiktokglobal_int}
+  unity_ads:  {share: 0.10, cpi_factor: 0.9, media_source: unityads_int}
+# Every paid channel runs these campaigns per app; tiers they target and their share there.
+campaigns:
+  t1:  {tiers: [T1], weight: 0.4}
+  t23: {tiers: [T2, T3], weight: 0.6}
+  ww:  {tiers: [T1, T2, T3], weight: 0.6}
+cpi_sigma: 0.08                # daily log-normal noise per campaign and country
+
+iap_prices: [0.99, 2.99, 4.99, 9.99]
+iap_price_weights: [0.55, 0.25, 0.15, 0.05]
+
+# AdMob reports: earnings differ slightly from the Firebase `ad_impression.value` total, and
+# each day is published three times (D+1, D+2, D+3) with small revisions.
+admob_vs_firebase_sd: 0.008
+snapshots:
+  - {lag_days: 1, bias: -0.015, sd: 0.008}
+  - {lag_days: 2, bias: -0.004, sd: 0.003}
+  - {lag_days: 3, bias: 0.0, sd: 0.0}
+
+crash_free_rate: 0.995
+reviews_per_dau: 0.0025

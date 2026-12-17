@@ -1,0 +1,285 @@
+version: 2
+
+# The copilot reads only this schema. Descriptions here feed its schema documents.
+
+models:
+  - name: fct_admob_network_daily
+    description: >
+      AdMob Network report per day x app x ad unit x country x platform x app version x SDK x
+      serving restriction. Source of truth for ad revenue. Days with is_estimated = true can
+      still be revised by AdMob (final at D+3).
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [report_date, ad_unit_id, country_code, platform, app_version, gma_sdk_version, serving_restriction]
+      - expression_is_true:
+          description: Funnel counts never grow (match rate and show rate within 0..1).
+          arguments:
+            expression: "matched_requests <= ad_requests and impressions <= matched_requests and clicks <= impressions"
+      - expression_is_true:
+          description: Revenue is never negative and impressions always earn something (eCPM > 0).
+          arguments:
+            expression: "revenue_usd >= 0 and (impressions = 0 or revenue_usd > 0)"
+    columns:
+      - name: report_date
+        description: Day of the ad activity (UTC).
+        data_tests: [not_null]
+      - name: app_id
+        description: App key (app_qr, app_puzzle, app_cats); see dim_app.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_app')
+                field: app_id
+      - name: ad_unit_id
+        data_tests: [not_null]
+      - name: format
+        description: banner, interstitial, rewarded or app_open.
+        data_tests: [not_null]
+      - name: country_code
+        description: ISO country of the user; tier from dim_country.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_country')
+                field: country_code
+      - name: tier
+        description: Country tier (T1 high-value, T2, T3 low-value).
+      - name: platform
+        description: android or ios.
+        data_tests: [not_null]
+      - name: app_version
+        data_tests: [not_null]
+      - name: gma_sdk_version
+        description: Google Mobile Ads SDK version in that app version.
+        data_tests: [not_null]
+      - name: serving_restriction
+        description: NONE, or LIMITED_ADS while AdMob limits ad serving on the app.
+        data_tests: [not_null]
+      - name: ad_requests
+      - name: matched_requests
+        description: Requests that got an ad back. match rate = matched_requests / ad_requests.
+      - name: impressions
+        description: Ads shown. show rate = impressions / matched_requests.
+      - name: clicks
+      - name: revenue_usd
+        description: Estimated earnings in USD. eCPM = revenue_usd * 1000 / impressions.
+      - name: is_estimated
+        description: True while the day is not final in AdMob (snapshot before D+3).
+
+  - name: fct_admob_mediation_daily
+    description: >
+      AdMob Mediation report per day x app x ad unit x ad source x mediation group x country.
+      Use it to split impressions and revenue by ad source (network). Every ad source in a group
+      sees the same requests, so take ad requests from fct_admob_network_daily.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [report_date, ad_unit_id, ad_source_id, mediation_group, country_code]
+      - expression_is_true:
+          arguments:
+            expression: "impressions <= matched_requests and revenue_usd >= 0"
+    columns:
+      - name: report_date
+        data_tests: [not_null]
+      - name: app_id
+        data_tests: [not_null]
+      - name: ad_source_id
+        description: admob_network, applovin, meta, unity, mintegral; see dim_ad_source.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_ad_source')
+                field: ad_source_id
+      - name: mediation_group
+        description: Group per app x format x tier, e.g. puzzle_inter_T1.
+        data_tests: [not_null]
+      - name: country_code
+        data_tests: [not_null]
+
+  - name: fct_app_daily
+    description: >
+      Firebase view of each app per day x app x platform x country (country the user was in):
+      DAU, new users, sessions, ad impressions and revenue measured on the device, IAP revenue.
+      Base of the revenue driver tree (revenue = DAU x impressions per DAU x eCPM / 1000).
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [activity_date, app_id, platform, country_code]
+      - expression_is_true:
+          arguments:
+            expression: "new_users <= dau and purchasers <= dau and dau > 0"
+    columns:
+      - name: activity_date
+        data_tests: [not_null]
+      - name: app_id
+        data_tests: [not_null]
+      - name: platform
+        data_tests: [not_null]
+      - name: country_code
+        data_tests: [not_null]
+      - name: dau
+        description: Users with at least one event that day. Do not sum across days (that gives user-days).
+      - name: new_users
+        description: Users whose install day it is.
+      - name: ad_impressions
+        description: ad_impression events (Firebase). AdMob impressions are in fct_admob_network_daily.
+      - name: ad_revenue_usd
+        description: Sum of ad_impression.value. Close to AdMob earnings, but AdMob is the reference.
+      - name: iap_revenue_usd
+        description: In-app purchase revenue (gross, USD).
+
+  - name: fct_ua_spend_daily
+    description: >
+      User acquisition per day x app x channel x campaign x country. Installs come from the MMP
+      (organic included); cost from the Google Ads report for google_ads, from the MMP for other
+      networks. CPI = cost_usd / paid_installs.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [spend_date, campaign_id, country_code]
+      - expression_is_true:
+          arguments:
+            expression: "cost_usd >= 0 and paid_installs <= installs and (channel <> 'organic' or cost_usd = 0)"
+    columns:
+      - name: spend_date
+        data_tests: [not_null]
+      - name: app_id
+        data_tests: [not_null]
+      - name: channel
+        description: organic, google_ads, meta_ads, tiktok_ads, unity_ads.
+        data_tests: [not_null]
+      - name: campaign_id
+        description: e.g. puzzle_google_t1 (app, network, targeting t1 / t23 / ww).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_campaign')
+                field: campaign_id
+      - name: country_code
+        data_tests: [not_null]
+
+  - name: fct_cohort_ltv
+    description: >
+      Install cohorts per install day x app x channel x campaign x country x day N (0-30) for
+      installs inside the data window. A row exists only once day N has passed, so sums over a
+      given day_n cover complete cohorts only. retention dN = retained_users / cohort_users,
+      LTV dN = cum_revenue_usd / cohort_users, ROAS dN = cum_revenue_usd / cohort_cost_usd
+      (all at day_n = N). Revenue is Firebase ad revenue + IAP.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [install_date, app_id, campaign_id, country_code, day_n]
+      - expression_is_true:
+          arguments:
+            expression: "retained_users <= cohort_users and cum_revenue_usd >= revenue_usd - 1e-9 and cohort_cost_usd >= 0"
+      - expression_is_true:
+          description: Everyone is active on their install day.
+          arguments:
+            expression: "retained_users = cohort_users"
+            where_clause: "day_n = 0"
+    columns:
+      - name: install_date
+        data_tests: [not_null]
+      - name: day_n
+        description: Days since install, 0 to 30.
+        data_tests:
+          - accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 30
+      - name: cohort_users
+        description: Installs in the cohort (same on every day_n row).
+      - name: cohort_cost_usd
+        description: UA cost of the cohort (same on every day_n row).
+      - name: retained_users
+        description: Cohort users active on day N.
+      - name: cum_revenue_usd
+        description: Revenue from the cohort from day 0 to day N.
+
+  - name: fct_experiment_results
+    description: A/B test results per experiment x variant x metric, with confidence interval and lift vs control.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [experiment_id, variant, metric]
+    columns:
+      - name: data_source
+        description: "'cookie_cats (real A/B test, aggregated)' for EXP-007, 'simulated' otherwise."
+
+  - name: fct_change_events
+    description: >
+      Everything that changed, one row per event: releases, mediation, floors, policy,
+      campaigns, experiments (from the team change log) and calendar events (holidays, budget
+      flush). Use it to explain a change in a metric around a date.
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: event_type
+        description: release, mediation, floor, policy, campaign, experiment, holiday, budget.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [release, mediation, floor, policy, campaign, experiment, holiday, budget]
+
+  - name: fct_crash_daily
+    description: Crash-free users rate per day x app x version.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [crash_date, app_id, app_version]
+    columns:
+      - name: crash_free_users_rate
+        data_tests:
+          - accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+
+  - name: fct_store_reviews
+    description: Store reviews with rating and text (review text from a public Google Play dataset).
+    columns:
+      - name: review_id
+        data_tests: [unique, not_null]
+
+  - name: dim_app
+    description: The three apps; aliases are the names people use for them (Vietnamese included).
+    columns:
+      - name: app_id
+        data_tests: [unique, not_null]
+  - name: dim_ad_unit
+    columns:
+      - name: ad_unit_id
+        data_tests: [unique, not_null]
+  - name: dim_ad_source
+    columns:
+      - name: ad_source_id
+        data_tests: [unique, not_null]
+  - name: dim_campaign
+    columns:
+      - name: campaign_id
+        data_tests: [unique, not_null]
+  - name: dim_country
+    columns:
+      - name: country_code
+        data_tests: [unique, not_null]
+      - name: tier
+        data_tests: [not_null]
+  - name: dim_calendar
+    description: One row per day of the data window, with weekday, month and holiday / budget events.
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+
+  - name: metricflow_time_spine
+    description: Day spine for MetricFlow.
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        granularity: day
+        data_tests: [unique, not_null]

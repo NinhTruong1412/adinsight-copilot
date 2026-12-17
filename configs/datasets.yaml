@@ -1,0 +1,36 @@
+# Public datasets used by the project. `verified: false` means the reference or
+# the fields have not been checked: record the result in DATA.md before relying
+# on the data. `only_for_backbone` limits a default download to that BACKBONE_MODE.
+datasets:
+  - key: kaggle_ltv
+    kind: competition
+    ref: mobile-game-ltv-forecasting-challenge
+    dest: raw/kaggle_ltv
+    purpose: Backbone. Player events (session, iap, ad_impression) with revenue.
+    verified: false
+    only_for_backbone: kaggle_ltv
+    notes: >-
+      Accept the competition rules on kaggle.com before downloading. Expected fields
+      (event_type, network, ad_placement, revenue_usd, channel_tier, country_tier,
+      install_day, day_since_install) are inferred from a third-party repo.
+      Check the Rules tab: competition data is often restricted to competition use.
+
+  - key: cookie_cats
+    kind: dataset
+    ref: yufengsui/mobile-games-ab-testing
+    dest: raw/cookie_cats
+    purpose: Real A/B test (gate at level 30 vs 40, retention D1/D7) for experiment cards.
+    verified: true
+    notes: >-
+      Checked 2026-12-11: 90,189 rows; userid, version, sum_gamerounds,
+      retention_1, retention_7 (TRUE/FALSE). Licence shown as Unknown: publish aggregates only.
+
+  - key: play_store_reviews
+    kind: dataset
+    ref: lava18/google-play-store-apps
+    dest: raw/play_store
+    purpose: Real review text for the review clustering pipeline.
+    verified: true
+    notes: >-
+      Checked 2026-12-11: apps file (10,841 rows) and user reviews file (64,295 rows,
+      37,427 with text). Scraped in 2018. CC BY-SA 4.0 (Kaggle); attribute and share alike.

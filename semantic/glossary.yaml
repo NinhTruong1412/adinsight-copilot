@@ -1,0 +1,284 @@
+# Names people use in questions, mapped to the semantic layer (dbt/models/semantic).
+# Only metrics listed here are exposed to the copilot; `adinsight warehouse catalog` checks
+# every name against dbt/target/semantic_manifest.json and writes data/catalog/.
+#
+# metric fields: vi (Vietnamese name), synonyms, unit (usd | count | ratio | usd_per_1000),
+# better (up | down | none: which direction is good news), notes (optional caveat for answers).
+
+metrics:
+  ad_revenue:
+    vi: Doanh thu quảng cáo
+    synonyms: [doanh thu ads, doanh thu ad, tiền quảng cáo, ad revenue, earnings, revenue ads]
+    unit: usd
+    better: up
+    notes: Số của AdMob; 2 ngày gần nhất là ước tính, có thể còn thay đổi.
+  ad_impressions:
+    vi: Lượt hiển thị quảng cáo
+    synonyms: [impressions, imps, lượt hiển thị, số lần hiển thị]
+    unit: count
+    better: up
+  ad_requests:
+    vi: Lượt yêu cầu quảng cáo
+    synonyms: [requests, ad request, yêu cầu quảng cáo]
+    unit: count
+    better: none
+  matched_requests:
+    vi: Yêu cầu được khớp
+    synonyms: [matched, matched requests, lượt khớp]
+    unit: count
+    better: up
+  ad_clicks:
+    vi: Lượt nhấp quảng cáo
+    synonyms: [clicks, click, lượt click]
+    unit: count
+    better: none
+  match_rate:
+    vi: Tỷ lệ khớp
+    synonyms: [match rate, fill rate, tỷ lệ fill, fill]
+    unit: ratio
+    better: up
+  show_rate:
+    vi: Tỷ lệ hiển thị
+    synonyms: [show rate, tỷ lệ show, tỷ lệ hiển thị được]
+    unit: ratio
+    better: up
+  ctr:
+    vi: Tỷ lệ nhấp
+    synonyms: [CTR, click-through rate, tỷ lệ click]
+    unit: ratio
+    better: none
+  ecpm:
+    vi: eCPM
+    synonyms: [eCPM, ECPM, giá quảng cáo, giá trên 1000 lượt hiển thị, RPM, giá ads]
+    unit: usd_per_1000
+    better: up
+  ad_source_revenue:
+    vi: Doanh thu theo ad source
+    synonyms: [doanh thu theo mạng quảng cáo, doanh thu từng network, revenue by network]
+    unit: usd
+    better: up
+  ad_source_impressions:
+    vi: Lượt hiển thị theo ad source
+    synonyms: [impressions theo network, lượt hiển thị từng mạng, impressions by ad source]
+    unit: count
+    better: up
+  ad_source_ecpm:
+    vi: eCPM theo ad source
+    synonyms: [eCPM từng network, giá theo mạng quảng cáo, eCPM by ad source]
+    unit: usd_per_1000
+    better: up
+  dau:
+    vi: Người dùng hoạt động hằng ngày
+    synonyms: [DAU, active users, người dùng hoạt động, user hoạt động]
+    unit: count
+    better: up
+    notes: DAU tính theo ngày; cộng nhiều ngày thành số user-ngày, không phải số người dùng duy nhất.
+  new_users:
+    vi: Người dùng mới
+    synonyms: [new users, user mới, người dùng mới (Firebase)]
+    unit: count
+    better: up
+  sessions:
+    vi: Số phiên
+    synonyms: [sessions, phiên, lượt mở app]
+    unit: count
+    better: up
+  imps_per_dau:
+    vi: Lượt hiển thị trên mỗi DAU
+    synonyms: [imps/DAU, impressions per DAU, tần suất quảng cáo, số quảng cáo mỗi user]
+    unit: count
+    better: none
+  iap_revenue:
+    vi: Doanh thu mua trong app
+    synonyms: [IAP, doanh thu IAP, in-app purchase, mua hàng trong app]
+    unit: usd
+    better: up
+  total_revenue:
+    vi: Tổng doanh thu
+    synonyms: [tổng doanh thu, doanh thu, revenue, total revenue]
+    unit: usd
+    better: up
+  arpdau:
+    vi: Doanh thu trên mỗi DAU
+    synonyms: [ARPDAU, doanh thu mỗi user mỗi ngày, ARPU ngày]
+    unit: usd
+    better: up
+  installs:
+    vi: Lượt cài đặt
+    synonyms: [installs, lượt cài, cài đặt, install]
+    unit: count
+    better: up
+  paid_installs:
+    vi: Lượt cài trả phí
+    synonyms: [paid installs, install trả phí, install từ quảng cáo]
+    unit: count
+    better: up
+  ua_cost:
+    vi: Chi phí UA
+    synonyms: [chi phí quảng cáo, spend, cost, chi phí mua user, UA spend, ngân sách UA]
+    unit: usd
+    better: none
+  cpi:
+    vi: Chi phí mỗi lượt cài
+    synonyms: [CPI, cost per install, giá mỗi install]
+    unit: usd
+    better: down
+  cohort_installs:
+    vi: Số install của cohort
+    synonyms: [cohort size, quy mô cohort]
+    unit: count
+    better: up
+  retention_d1:
+    vi: Tỷ lệ giữ chân ngày 1
+    synonyms: [retention D1, D1, RR D1, giữ chân ngày 1, tỷ lệ quay lại ngày 1]
+    unit: ratio
+    better: up
+  retention_d7:
+    vi: Tỷ lệ giữ chân ngày 7
+    synonyms: [retention D7, D7, RR D7, giữ chân ngày 7]
+    unit: ratio
+    better: up
+  ltv_d7:
+    vi: LTV ngày 7
+    synonyms: [LTV D7, giá trị vòng đời 7 ngày, doanh thu mỗi install sau 7 ngày]
+    unit: usd
+    better: up
+  ltv_d30:
+    vi: LTV ngày 30
+    synonyms: [LTV D30, giá trị vòng đời 30 ngày]
+    unit: usd
+    better: up
+  roas_d0:
+    vi: ROAS ngày 0
+    synonyms: [ROAS D0]
+    unit: ratio
+    better: up
+  roas_d7:
+    vi: ROAS ngày 7
+    synonyms: [ROAS D7, hoàn vốn ngày 7]
+    unit: ratio
+    better: up
+  roas_d30:
+    vi: ROAS ngày 30
+    synonyms: [ROAS D30, hoàn vốn ngày 30, ROAS]
+    unit: ratio
+    better: up
+  profit:
+    vi: Lợi nhuận
+    synonyms: [profit, lãi, lời lỗ, lợi nhuận gộp]
+    unit: usd
+    better: up
+    notes: Doanh thu quảng cáo + IAP trừ chi phí UA, theo ngày phát sinh (không theo cohort).
+  crash_free_rate:
+    vi: Tỷ lệ người dùng không bị crash
+    synonyms: [crash-free, crash free users, tỷ lệ không crash, độ ổn định]
+    unit: ratio
+    better: up
+
+# Group-by and filter names. `values` maps each real value to the words people use for it.
+dimensions:
+  metric_time:
+    vi: Thời gian
+    synonyms: [ngày, tuần, tháng, quý, theo thời gian, theo ngày]
+  app:
+    vi: App
+    synonyms: [ứng dụng, app, game, sản phẩm]
+    values:
+      app_qr: [QR, QR Scanner, QR Scanner Pro, app QR, quét QR]
+      app_puzzle: [Puzzle, Block Puzzle, Block Puzzle Go, app puzzle, game xếp hình]
+      app_cats: [Cats, Cats Merge, Cats Merge Story, app mèo, game mèo]
+  app__genre:
+    vi: Thể loại app
+    synonyms: [genre, thể loại]
+  country:
+    vi: Quốc gia
+    synonyms: [nước, quốc gia, country, thị trường, geo]
+    values:
+      US: [Mỹ, Hoa Kỳ, USA]
+      GB: [Anh, UK]
+      DE: [Đức]
+      JP: [Nhật, Nhật Bản]
+      KR: [Hàn, Hàn Quốc]
+      BR: [Brazil]
+      MX: [Mexico]
+      TR: [Thổ Nhĩ Kỳ]
+      TH: [Thái, Thái Lan]
+      VN: [Việt Nam, VN]
+      IN: [Ấn Độ, India]
+      ID: [Indonesia, Indo]
+      PH: [Philippines, Phi]
+  country__country_name:
+    vi: Tên quốc gia
+    synonyms: [tên nước]
+  country__tier:
+    vi: Tier quốc gia
+    synonyms: [tier, nhóm nước, nhóm thị trường]
+    values:
+      T1: [tier 1, nước giàu, thị trường cao cấp]
+      T2: [tier 2]
+      T3: [tier 3, nước nghèo, thị trường giá rẻ]
+  ad_unit:
+    vi: Ad unit
+    synonyms: [ad unit, đơn vị quảng cáo, vị trí quảng cáo]
+  ad_unit__format:
+    vi: Định dạng quảng cáo
+    synonyms: [format, định dạng, loại quảng cáo]
+    values:
+      banner: [banner, biểu ngữ, quảng cáo banner]
+      interstitial: [inter, interstitial, quảng cáo toàn màn hình, full screen]
+      rewarded: [reward, rewarded, quảng cáo tặng thưởng, video thưởng]
+      app_open: [app open, quảng cáo mở app, quảng cáo khi mở app]
+  ad_source:
+    vi: Ad source
+    synonyms: [ad source, mạng quảng cáo, network, nguồn quảng cáo, đối tác quảng cáo]
+    values:
+      admob_network: [AdMob, AdMob Network, Google]
+      applovin: [AppLovin, Applovin, MAX]
+      meta: [Meta, Meta Audience Network, Facebook, FAN]
+      unity: [Unity, Unity Ads]
+      mintegral: [Mintegral]
+  ad_source__ad_source_name:
+    vi: Tên ad source
+    synonyms: [tên mạng quảng cáo]
+  campaign:
+    vi: Campaign
+    synonyms: [campaign, chiến dịch]
+  campaign__channel:
+    vi: Kênh UA
+    synonyms: [kênh, channel, nguồn traffic, media source]
+    values:
+      organic: [organic, tự nhiên, không trả phí]
+      google_ads: [Google Ads, Google, AdWords, GG ads, UAC]
+      meta_ads: [Meta Ads, Facebook Ads, Facebook, FB]
+      tiktok_ads: [TikTok Ads, TikTok]
+      unity_ads: [Unity Ads UA, Unity]
+  campaign__is_paid:
+    vi: Có trả phí
+    synonyms: [trả phí, paid]
+  admob_network_row__platform:
+    vi: Nền tảng (AdMob)
+    synonyms: [platform, nền tảng, hệ điều hành]
+    values:
+      android: [Android]
+      ios: [iOS, iPhone]
+  admob_network_row__app_version:
+    vi: Phiên bản app
+    synonyms: [version, phiên bản, bản app]
+  admob_network_row__gma_sdk_version:
+    vi: Phiên bản SDK quảng cáo
+    synonyms: [SDK, GMA SDK, Google Mobile Ads SDK, phiên bản SDK]
+  admob_network_row__serving_restriction:
+    vi: Giới hạn phân phát quảng cáo
+    synonyms: [serving restriction, limited ads, giới hạn quảng cáo, bị hạn chế quảng cáo]
+  admob_network_row__is_estimated:
+    vi: Số ước tính
+    synonyms: [estimated, ước tính, chưa chốt]
+  app_daily_row__platform:
+    vi: Nền tảng (Firebase)
+    synonyms: [platform, nền tảng]
+  admob_mediation_row__mediation_group:
+    vi: Mediation group
+    synonyms: [mediation group, nhóm mediation]
+  crash_row__app_version:
+    vi: Phiên bản app (crash)
+    synonyms: [version, phiên bản]

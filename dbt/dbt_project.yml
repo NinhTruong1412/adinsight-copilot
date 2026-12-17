@@ -1,0 +1,42 @@
+# Local warehouse: DuckDB built from data/raw/sim by `make dbt` (`adinsight warehouse build`).
+# The wrapper sets ADINSIGHT_SIM_DIR / ADINSIGHT_WAREHOUSE* and passes `as_of` from _meta.json.
+name: adinsight
+version: "1.0.0"
+config-version: 2
+profile: adinsight
+
+model-paths: [models]
+macro-paths: [macros]
+test-paths: [tests]
+target-path: target
+clean-targets: [target, logs]
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  # The simulated "today". Freshness is checked against it, never against the wall clock.
+  as_of: "2026-08-29"
+  # AdMob publishes a day three times (D+1..D+3); snapshot 3 is final.
+  admob_final_snapshot: 3
+  # AdMob earnings vs Firebase ad_impression.value, per app x day (warning only).
+  reconciliation_max_gap: 0.03
+  # Ceiling for CTR per app x day x format.
+  ctr_max: 0.05
+  # Days after the as-of date a source may still be loading before freshness fails.
+  freshness_max_lag_days: 1
+  cohort_max_day: 30
+
+models:
+  adinsight:
+    +materialized: table
+    staging:
+      +schema: staging
+    intermediate:
+      +schema: intermediate
+    marts:
+      +schema: marts
+
+tests:
+  adinsight:
+    +severity: error

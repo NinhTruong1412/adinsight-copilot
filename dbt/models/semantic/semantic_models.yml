@@ -1,0 +1,336 @@
+version: 2
+
+# MetricFlow semantic models over the marts. Facts link to the dimension tables through
+# entities, so the same group-by works across metrics: app, country__tier, ad_unit__format,
+# campaign__channel, ad_source__ad_source_name, metric_time. Measures with
+# `create_metric: true` are parts of ratio metrics; semantic/glossary.yaml lists the metrics the
+# copilot may use.
+
+semantic_models:
+  # --- dimensions ------------------------------------------------------------------------
+  - name: apps
+    description: The three apps.
+    model: ref('dim_app')
+    entities:
+      - name: app
+        type: primary
+        expr: app_id
+    dimensions:
+      - name: app_name
+        type: categorical
+      - name: genre
+        type: categorical
+
+  - name: countries
+    description: Countries and their tier.
+    model: ref('dim_country')
+    entities:
+      - name: country
+        type: primary
+        expr: country_code
+    dimensions:
+      - name: country_name
+        type: categorical
+      - name: tier
+        type: categorical
+        description: T1 (US, GB, DE, JP, KR), T2 (BR, MX, TR, TH), T3 (VN, IN, ID, PH).
+
+  - name: ad_units
+    description: Ad units; each belongs to one app and has one format.
+    model: ref('dim_ad_unit')
+    entities:
+      - name: ad_unit
+        type: primary
+        expr: ad_unit_id
+    dimensions:
+      - name: ad_unit_name
+        type: categorical
+      - name: format
+        type: categorical
+        description: banner, interstitial, rewarded, app_open.
+
+  - name: ad_sources
+    description: Ad networks competing in mediation.
+    model: ref('dim_ad_source')
+    entities:
+      - name: ad_source
+        type: primary
+        expr: ad_source_id
+    dimensions:
+      - name: ad_source_name
+        type: categorical
+
+  - name: campaigns
+    description: UA campaigns (organic is a pseudo-campaign per app).
+    model: ref('dim_campaign')
+    entities:
+      - name: campaign
+        type: primary
+        expr: campaign_id
+    dimensions:
+      - name: channel
+        type: categorical
+        description: organic, google_ads, meta_ads, tiktok_ads, unity_ads.
+      - name: targeting
+        type: categorical
+      - name: is_paid
+        type: categorical
+
+  # --- facts -----------------------------------------------------------------------------
+  - name: admob_network
+    description: AdMob Network report (source of truth for ad revenue).
+    model: ref('fct_admob_network_daily')
+    defaults:
+      agg_time_dimension: report_date
+    primary_entity: admob_network_row
+    entities:
+      - name: app
+        type: foreign
+        expr: app_id
+      - name: country
+        type: foreign
+        expr: country_code
+      - name: ad_unit
+        type: foreign
+        expr: ad_unit_id
+    dimensions:
+      - name: report_date
+        type: time
+        type_params:
+          time_granularity: day
+      - name: platform
+        type: categorical
+      - name: app_version
+        type: categorical
+      - name: gma_sdk_version
+        type: categorical
+      - name: serving_restriction
+        type: categorical
+      - name: is_estimated
+        type: categorical
+    measures:
+      - name: admob_revenue_usd
+        agg: sum
+        expr: revenue_usd
+      - name: admob_impressions
+        agg: sum
+        expr: impressions
+      - name: admob_ad_requests
+        agg: sum
+        expr: ad_requests
+      - name: admob_matched_requests
+        agg: sum
+        expr: matched_requests
+      - name: admob_clicks
+        agg: sum
+        expr: clicks
+
+  - name: admob_mediation
+    description: AdMob Mediation report, split by ad source.
+    model: ref('fct_admob_mediation_daily')
+    defaults:
+      agg_time_dimension: report_date
+    primary_entity: admob_mediation_row
+    entities:
+      - name: app
+        type: foreign
+        expr: app_id
+      - name: country
+        type: foreign
+        expr: country_code
+      - name: ad_unit
+        type: foreign
+        expr: ad_unit_id
+      - name: ad_source
+        type: foreign
+        expr: ad_source_id
+    dimensions:
+      - name: report_date
+        type: time
+        type_params:
+          time_granularity: day
+      - name: mediation_group
+        type: categorical
+    measures:
+      - name: ad_source_revenue_usd
+        agg: sum
+        expr: revenue_usd
+      - name: ad_source_impressions_count
+        agg: sum
+        expr: impressions
+      - name: ad_source_matched_requests
+        agg: sum
+        expr: matched_requests
+
+  - name: app_daily
+    description: Firebase activity per day x app x platform x country.
+    model: ref('fct_app_daily')
+    defaults:
+      agg_time_dimension: activity_date
+    primary_entity: app_daily_row
+    entities:
+      - name: app
+        type: foreign
+        expr: app_id
+      - name: country
+        type: foreign
+        expr: country_code
+    dimensions:
+      - name: activity_date
+        type: time
+        type_params:
+          time_granularity: day
+      - name: platform
+        type: categorical
+    measures:
+      - name: active_users
+        description: Summed over days this is user-days; per day it is DAU.
+        agg: sum
+        expr: dau
+      - name: new_user_count
+        agg: sum
+        expr: new_users
+      - name: session_count
+        agg: sum
+        expr: sessions
+      - name: firebase_ad_impressions
+        create_metric: true
+        agg: sum
+        expr: ad_impressions
+      - name: iap_revenue_usd
+        agg: sum
+        expr: iap_revenue_usd
+      - name: purchaser_count
+        agg: sum
+        expr: purchasers
+
+  - name: ua_spend
+    description: Installs and UA cost per day x app x campaign x country.
+    model: ref('fct_ua_spend_daily')
+    defaults:
+      agg_time_dimension: spend_date
+    primary_entity: ua_spend_row
+    entities:
+      - name: app
+        type: foreign
+        expr: app_id
+      - name: country
+        type: foreign
+        expr: country_code
+      - name: campaign
+        type: foreign
+        expr: campaign_id
+    dimensions:
+      - name: spend_date
+        type: time
+        type_params:
+          time_granularity: day
+    measures:
+      - name: install_count
+        agg: sum
+        expr: installs
+      - name: paid_install_count
+        agg: sum
+        expr: paid_installs
+      - name: ua_cost_usd
+        agg: sum
+        expr: cost_usd
+
+  - name: cohorts
+    description: >
+      Install cohorts; time is the install date. Each measure reads one day_n, and rows exist
+      only for days already observed, so every ratio uses complete cohorts.
+    model: ref('fct_cohort_ltv')
+    defaults:
+      agg_time_dimension: install_date
+    primary_entity: cohort_row
+    entities:
+      - name: app
+        type: foreign
+        expr: app_id
+      - name: country
+        type: foreign
+        expr: country_code
+      - name: campaign
+        type: foreign
+        expr: campaign_id
+    dimensions:
+      - name: install_date
+        type: time
+        type_params:
+          time_granularity: day
+    measures:
+      - name: cohort_users_d0
+        agg: sum
+        expr: "case when day_n = 0 then cohort_users end"
+      - name: cohort_users_d1
+        create_metric: true
+        agg: sum
+        expr: "case when day_n = 1 then cohort_users end"
+      - name: cohort_users_d7
+        create_metric: true
+        agg: sum
+        expr: "case when day_n = 7 then cohort_users end"
+      - name: cohort_users_d30
+        create_metric: true
+        agg: sum
+        expr: "case when day_n = 30 then cohort_users end"
+      - name: retained_users_d1
+        create_metric: true
+        agg: sum
+        expr: "case when day_n = 1 then retained_users end"
+      - name: retained_users_d7
+        create_metric: true
+        agg: sum
+        expr: "case when day_n = 7 then retained_users end"
+      - name: cum_revenue_d0
+        create_metric: true
+        agg: sum
+        expr: "case when day_n = 0 then cum_revenue_usd end"
+      - name: cum_revenue_d7
+        create_metric: true
+        agg: sum
+        expr: "case when day_n = 7 then cum_revenue_usd end"
+      - name: cum_revenue_d30
+        create_metric: true
+        agg: sum
+        expr: "case when day_n = 30 then cum_revenue_usd end"
+      - name: cohort_cost_d0
+        create_metric: true
+        agg: sum
+        expr: "case when day_n = 0 then cohort_cost_usd end"
+      - name: cohort_cost_d7
+        create_metric: true
+        agg: sum
+        expr: "case when day_n = 7 then cohort_cost_usd end"
+      - name: cohort_cost_d30
+        create_metric: true
+        agg: sum
+        expr: "case when day_n = 30 then cohort_cost_usd end"
+
+  - name: crashes
+    description: Crash-free users per day x app x version.
+    model: ref('fct_crash_daily')
+    defaults:
+      agg_time_dimension: crash_date
+    primary_entity: crash_row
+    entities:
+      - name: app
+        type: foreign
+        expr: app_id
+    dimensions:
+      - name: crash_date
+        type: time
+        type_params:
+          time_granularity: day
+      - name: app_version
+        type: categorical
+    measures:
+      - name: crash_users
+        create_metric: true
+        agg: sum
+        expr: users
+      - name: crash_free_users
+        create_metric: true
+        agg: sum
+        expr: crash_free_users

@@ -1,0 +1,101 @@
+version: 2
+
+# Raw files written by `adinsight sim run` (data/raw/sim). Each mirrors the shape of the real
+# source: AdMob API report rows, the GA4/Firebase BigQuery export, an MMP install log, the
+# Google Ads report, and operational exports. `_loaded_at` is when the loader landed the row.
+
+sources:
+  - name: admob
+    description: AdMob API reports. Each day is published three times (D+1..D+3) with revised earnings.
+    meta:
+      external_location: "read_parquet('{{ env_var('ADINSIGHT_SIM_DIR') }}/admob/{name}.parquet')"
+    tables:
+      - name: network_report
+        description: Network report by ad unit, country, platform, app version, SDK and serving restriction. Earnings in micros.
+        data_tests:
+          - fresh_as_of:
+              arguments:
+                loaded_at_column: _loaded_at
+                date_expression: "strptime(\"DATE\", '%Y%m%d')::date"
+      - name: mediation_report
+        description: Mediation report by ad unit, ad source, mediation group and country. Earnings in micros.
+        data_tests:
+          - fresh_as_of:
+              arguments:
+                loaded_at_column: _loaded_at
+                date_expression: "strptime(\"DATE\", '%Y%m%d')::date"
+
+  - name: firebase
+    description: GA4 / Firebase BigQuery export, one events_YYYYMMDD table per app (Firebase project) and day.
+    tables:
+      - name: events
+        meta:
+          external_location: "read_parquet('{{ env_var('ADINSIGHT_SIM_DIR') }}/firebase/app_*/events_*.parquet')"
+      - name: export_log
+        description: When each daily events table landed (the export's own load time).
+        meta:
+          external_location: "read_parquet('{{ env_var('ADINSIGHT_SIM_DIR') }}/firebase/_export_log.parquet')"
+        data_tests:
+          - fresh_as_of:
+              arguments:
+                loaded_at_column: loaded_at
+                date_expression: "strptime(table_suffix, '%Y%m%d')::date"
+
+  - name: ua
+    description: User acquisition. The MMP log has every install (organic included); Google Ads reports its own cost.
+    meta:
+      external_location: "read_parquet('{{ env_var('ADINSIGHT_SIM_DIR') }}/ua/{name}.parquet')"
+    tables:
+      - name: mmp_installs
+        data_tests:
+          - fresh_as_of:
+              arguments:
+                loaded_at_column: _loaded_at
+                date_expression: "(install_time at time zone 'UTC')::date"
+      - name: google_ads_spend
+        data_tests:
+          - fresh_as_of:
+              arguments:
+                loaded_at_column: _loaded_at
+                date_expression: "segments_date::date"
+
+  - name: ops
+    description: Exports from the release pipeline and the team's change log.
+    meta:
+      external_location: "read_parquet('{{ env_var('ADINSIGHT_SIM_DIR') }}/ops/{name}.parquet')"
+    tables:
+      - name: app_releases
+      - name: change_log
+
+  - name: crash
+    meta:
+      external_location: "read_parquet('{{ env_var('ADINSIGHT_SIM_DIR') }}/crash/{name}.parquet')"
+    tables:
+      - name: crash_daily
+        description: Crash-free users rate per app version and day (Crashlytics-like export).
+
+  - name: play
+    meta:
+      external_location: "read_parquet('{{ env_var('ADINSIGHT_SIM_DIR') }}/play/{name}.parquet')"
+    tables:
+      - name: reviews
+        description: Store reviews; text sampled from the public Google Play reviews dataset (CC BY-SA 4.0).
+
+  - name: exp
+    meta:
+      external_location: "read_parquet('{{ env_var('ADINSIGHT_SIM_DIR') }}/exp/{name}.parquet')"
+    tables:
+      - name: experiment_results
+
+  - name: ref
+    description: Reference lists maintained by hand in a real team (apps, ad units, campaigns...).
+    meta:
+      external_location: "read_parquet('{{ env_var('ADINSIGHT_SIM_DIR') }}/ref/{name}.parquet')"
+    tables:
+      - name: apps
+      - name: ad_units
+      - name: ad_sources
+      - name: mediation_groups
+      - name: campaigns
+      - name: countries
+      - name: calendar_events

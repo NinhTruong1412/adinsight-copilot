@@ -1,0 +1,234 @@
+version: 2
+
+# ~30 metrics. Names are what the copilot fills into a MetricQuery; Vietnamese synonyms live in
+# semantic/glossary.yaml. Ratios are computed after aggregation (sum / sum), never as an
+# average of daily ratios.
+
+metrics:
+  # --- monetization (AdMob) --------------------------------------------------------------
+  - name: ad_revenue
+    label: Ad revenue (USD)
+    description: AdMob estimated earnings in USD. The last 2 days are estimates and may change.
+    type: simple
+    type_params:
+      measure: admob_revenue_usd
+  - name: ad_impressions
+    label: Ad impressions
+    description: Ads shown (AdMob).
+    type: simple
+    type_params:
+      measure: admob_impressions
+  - name: ad_requests
+    label: Ad requests
+    type: simple
+    type_params:
+      measure: admob_ad_requests
+  - name: matched_requests
+    label: Matched requests
+    type: simple
+    type_params:
+      measure: admob_matched_requests
+  - name: ad_clicks
+    label: Ad clicks
+    type: simple
+    type_params:
+      measure: admob_clicks
+  - name: match_rate
+    label: Match rate
+    description: Matched requests / ad requests. Falls when floors are too high or serving is limited.
+    type: ratio
+    type_params:
+      numerator: matched_requests
+      denominator: ad_requests
+  - name: show_rate
+    label: Show rate
+    description: Impressions / matched requests. Falls when the app fails to show loaded ads (SDK bugs).
+    type: ratio
+    type_params:
+      numerator: ad_impressions
+      denominator: matched_requests
+  - name: ctr
+    label: CTR
+    description: Clicks / impressions.
+    type: ratio
+    type_params:
+      numerator: ad_clicks
+      denominator: ad_impressions
+  - name: ecpm
+    label: eCPM (USD)
+    description: Ad revenue per 1000 impressions.
+    type: derived
+    type_params:
+      expr: ad_revenue * 1000 / nullif(ad_impressions, 0)
+      metrics:
+        - name: ad_revenue
+        - name: ad_impressions
+
+  # --- monetization by ad source (mediation) -----------------------------------------------
+  - name: ad_source_revenue
+    label: Ad revenue by ad source (USD)
+    description: Mediation earnings; group by ad_source to compare networks.
+    type: simple
+    type_params:
+      measure: ad_source_revenue_usd
+  - name: ad_source_impressions
+    label: Impressions by ad source
+    type: simple
+    type_params:
+      measure: ad_source_impressions_count
+  - name: ad_source_ecpm
+    label: eCPM by ad source (USD)
+    type: derived
+    type_params:
+      expr: ad_source_revenue * 1000 / nullif(ad_source_impressions, 0)
+      metrics:
+        - name: ad_source_revenue
+        - name: ad_source_impressions
+
+  # --- users (Firebase) --------------------------------------------------------------------
+  - name: dau
+    label: DAU
+    description: Daily active users. Per day; over a longer period it sums to user-days.
+    type: simple
+    type_params:
+      measure: active_users
+  - name: new_users
+    label: New users
+    description: Users on their install day (Firebase first_open).
+    type: simple
+    type_params:
+      measure: new_user_count
+  - name: sessions
+    label: Sessions
+    type: simple
+    type_params:
+      measure: session_count
+  - name: imps_per_dau
+    label: Impressions per DAU
+    description: Firebase ad impressions per active user-day.
+    type: ratio
+    type_params:
+      numerator: firebase_ad_impressions
+      denominator: dau
+  - name: iap_revenue
+    label: IAP revenue (USD)
+    type: simple
+    type_params:
+      measure: iap_revenue_usd
+  - name: total_revenue
+    label: Total revenue (USD)
+    description: Ad revenue (AdMob) + IAP revenue.
+    type: derived
+    type_params:
+      expr: ad_revenue + iap_revenue
+      metrics:
+        - name: ad_revenue
+        - name: iap_revenue
+  - name: arpdau
+    label: ARPDAU (USD)
+    description: (Ad revenue + IAP revenue) / DAU, i.e. revenue per active user-day.
+    type: derived
+    type_params:
+      expr: (ad_revenue + iap_revenue) / nullif(dau, 0)
+      metrics:
+        - name: ad_revenue
+        - name: iap_revenue
+        - name: dau
+
+  # --- user acquisition -------------------------------------------------------------------
+  - name: installs
+    label: Installs
+    description: All installs from the MMP, organic included.
+    type: simple
+    type_params:
+      measure: install_count
+  - name: paid_installs
+    label: Paid installs
+    type: simple
+    type_params:
+      measure: paid_install_count
+  - name: ua_cost
+    label: UA cost (USD)
+    type: simple
+    type_params:
+      measure: ua_cost_usd
+  - name: cpi
+    label: CPI (USD)
+    description: UA cost / paid installs.
+    type: ratio
+    type_params:
+      numerator: ua_cost
+      denominator: paid_installs
+
+  # --- cohorts (time = install date) -------------------------------------------------------
+  - name: cohort_installs
+    label: Cohort installs
+    description: Installs of the cohorts (install date as time).
+    type: simple
+    type_params:
+      measure: cohort_users_d0
+  - name: retention_d1
+    label: Retention D1
+    description: Share of a cohort active 1 day after install.
+    type: ratio
+    type_params:
+      numerator: retained_users_d1
+      denominator: cohort_users_d1
+  - name: retention_d7
+    label: Retention D7
+    type: ratio
+    type_params:
+      numerator: retained_users_d7
+      denominator: cohort_users_d7
+  - name: ltv_d7
+    label: LTV D7 (USD)
+    description: Revenue per install over days 0-7 (ad + IAP, Firebase).
+    type: ratio
+    type_params:
+      numerator: cum_revenue_d7
+      denominator: cohort_users_d7
+  - name: ltv_d30
+    label: LTV D30 (USD)
+    type: ratio
+    type_params:
+      numerator: cum_revenue_d30
+      denominator: cohort_users_d30
+  - name: roas_d0
+    label: ROAS D0
+    description: Cohort revenue on install day / cohort UA cost.
+    type: ratio
+    type_params:
+      numerator: cum_revenue_d0
+      denominator: cohort_cost_d0
+  - name: roas_d7
+    label: ROAS D7
+    type: ratio
+    type_params:
+      numerator: cum_revenue_d7
+      denominator: cohort_cost_d7
+  - name: roas_d30
+    label: ROAS D30
+    type: ratio
+    type_params:
+      numerator: cum_revenue_d30
+      denominator: cohort_cost_d30
+
+  # --- business --------------------------------------------------------------------------
+  - name: profit
+    label: Profit (USD)
+    description: Ad revenue + IAP revenue - UA cost, by calendar day (not by cohort).
+    type: derived
+    type_params:
+      expr: ad_revenue + iap_revenue - ua_cost
+      metrics:
+        - name: ad_revenue
+        - name: iap_revenue
+        - name: ua_cost
+
+  # --- quality -----------------------------------------------------------------------------
+  - name: crash_free_rate
+    label: Crash-free users rate
+    type: ratio
+    type_params:
+      numerator: crash_free_users
+      denominator: crash_users

@@ -1,0 +1,59 @@
+[project]
+name = "adinsight-copilot"
+version = "0.1.0"
+description = "RAG + Text-to-SQL copilot for the marketing and product teams of an ad-monetized mobile app publisher (local-first portfolio project)."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "dbt-core>=1.11,<1.13",
+    "dbt-duckdb>=1.9",
+    "dbt-metricflow[dbt-duckdb]>=0.16",
+    "duckdb>=1.4",
+    "httpx>=0.27",
+    "numpy>=2.1",
+    "openai>=1.40",
+    "psycopg[binary]>=3.2",
+    "pyarrow>=18",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+# Kaggle CLI, used only by `adinsight data download`.
+data = ["kaggle>=1.6"]
+# Local embedding and reranker models (bge-m3, bge-reranker-v2-m3). Installed in Phase 3.
+embeddings = ["sentence-transformers>=3.0"]
+
+[project.scripts]
+adinsight = "adinsight.cli:main"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=3.7",
+    "pytest>=8.2",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/adinsight"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "integration: needs the docker compose services (run `make up` first)",
+    "warehouse: builds a small simulation and runs dbt in a temp dir (slow, no services)",
+]

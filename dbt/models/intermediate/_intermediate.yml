@@ -1,0 +1,50 @@
+version: 2
+
+models:
+  - name: int_user_first_touch
+    description: One row per app x user seen in the data, with install date and acquisition source.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [app_id, user_pseudo_id]
+    columns:
+      - name: install_date
+        data_tests: [not_null]
+      - name: channel
+        description: Acquisition channel; not null because every campaign is in the reference list.
+        data_tests: [not_null]
+
+  - name: int_user_activity_daily
+    description: One row per app x user x active day.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [app_id, user_pseudo_id, activity_date]
+    columns:
+      - name: days_since_install
+        data_tests:
+          - accepted_range:
+              arguments:
+                min_value: 0
+
+  - name: int_release_calendar
+    description: One row per app x version with release date, SDK and adoption speed.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [app_id, app_version]
+
+  - name: int_admob_reconciliation
+    description: AdMob earnings vs Firebase ad revenue per app x day.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [app_id, report_date]
+      - expression_is_true:
+          description: >
+            AdMob and Firebase ad revenue agree within var('reconciliation_max_gap') per app x day.
+            A warning, not a blocker: the two never match exactly in production either.
+          arguments:
+            expression: "abs(gap_pct) <= {{ var('reconciliation_max_gap') }}"
+          config:
+            severity: warn

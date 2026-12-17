@@ -1,0 +1,49 @@
+name: adinsight
+
+# Local services only. Credentials here are for local development, not secrets.
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: adinsight
+      POSTGRES_PASSWORD: adinsight
+      POSTGRES_DB: adinsight
+    ports:
+      - "5433:5432" # 5433 on the host to avoid clashing with a local Postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U adinsight -d adinsight"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  phoenix:
+    # Arize Phoenix: tracing UI for LLM calls (replaces Langfuse in the local setup).
+    # Pinned: `latest` changes under us. Bump deliberately and re-run `make ci`.
+    # `-nonroot` runs as uid 65532; its home dir is already owned by that user,
+    # so the named volume mounted there inherits the right ownership.
+    image: arizephoenix/phoenix:version-22.3.0-nonroot
+    environment:
+      PHOENIX_WORKING_DIR: /home/nonroot/phoenix
+    ports:
+      - "6006:6006" # UI + OTLP over HTTP
+      - "4317:4317" # OTLP over gRPC
+    volumes:
+      - phoenix:/home/nonroot
+    healthcheck:
+      # Distroless image: no shell or curl, so probe with the bundled Python.
+      test:
+        - CMD
+        - /usr/bin/python3.13
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:6006/healthz', timeout=3)"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+volumes:
+  pgdata:
+  phoenix:

@@ -1,0 +1,18 @@
+# `build` writes a new file that `adinsight warehouse build` moves over data/warehouse.duckdb
+# when every test passes; `prod` (the default) is what MetricFlow and the copilot read. Same
+# file name in both: DuckDB names the database after the file, and the manifest records it.
+adinsight:
+  target: prod
+  outputs:
+    build:
+      type: duckdb
+      path: "{{ env_var('ADINSIGHT_WAREHOUSE_BUILD', '../data/_build/warehouse.duckdb') }}"
+      threads: 4
+      settings:
+        TimeZone: UTC
+    prod:
+      type: duckdb
+      path: "{{ env_var('ADINSIGHT_WAREHOUSE', '../data/warehouse.duckdb') }}"
+      threads: 4
+      settings:
+        TimeZone: UTC

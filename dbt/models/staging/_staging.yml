@@ -1,0 +1,115 @@
+version: 2
+
+models:
+  - name: stg_admob__network_report
+    description: AdMob Network report, newest snapshot per key, earnings in USD.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [report_date, ad_unit_id, country_code, platform, app_version, gma_sdk_version, serving_restriction]
+    columns:
+      - name: app_id
+        data_tests: [not_null]
+      - name: format
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [banner, interstitial, rewarded, app_open]
+      - name: serving_restriction
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [NONE, LIMITED_ADS]
+
+  - name: stg_admob__mediation_report
+    description: AdMob Mediation report, newest snapshot per key, earnings in USD.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [report_date, ad_unit_id, ad_source_id, mediation_group, country_code]
+    columns:
+      - name: app_id
+        data_tests: [not_null]
+      - name: ad_source_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_ref__ad_sources')
+                field: ad_source_id
+
+  - name: stg_firebase__events
+    description: GA4 / Firebase events with the parameters the copilot uses unnested.
+    columns:
+      - name: app_id
+        description: Mapped from app_info.id (bundle id); null would mean an unknown app.
+        data_tests: [not_null]
+      - name: country_code
+        data_tests: [not_null]
+      - name: event_name
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [first_open, session_start, user_engagement, ad_impression, in_app_purchase, app_update]
+
+  - name: stg_ua__mmp_installs
+    columns:
+      - name: appsflyer_id
+        data_tests: [unique, not_null]
+      - name: campaign_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_ref__campaigns')
+                field: campaign_id
+
+  - name: stg_ua__google_ads_spend
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [spend_date, campaign_id, country_code]
+
+  - name: stg_ops__change_log
+    columns:
+      - name: change_id
+        data_tests: [unique, not_null]
+
+  - name: stg_play__reviews
+    columns:
+      - name: review_id
+        data_tests: [unique, not_null]
+      - name: rating
+        data_tests:
+          - accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 5
+
+  - name: stg_ref__apps
+    columns:
+      - name: app_id
+        data_tests: [unique, not_null]
+      - name: bundle_id
+        data_tests: [unique, not_null]
+      - name: admob_app_id
+        data_tests: [unique, not_null]
+  - name: stg_ref__countries
+    columns:
+      - name: country_code
+        data_tests: [unique, not_null]
+      - name: tier
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [T1, T2, T3]
+  - name: stg_ref__campaigns
+    columns:
+      - name: campaign_id
+        data_tests: [unique, not_null]
+  - name: stg_ref__ad_sources
+    columns:
+      - name: ad_source_id
+        data_tests: [unique, not_null]
+  - name: stg_ref__ad_units
+    columns:
+      - name: ad_unit_id
+        data_tests: [unique, not_null]

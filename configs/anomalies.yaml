@@ -1,0 +1,496 @@
+# Ground truth: 40 labelled anomalies injected by the generator (see `adinsight sim`).
+# 34 business anomalies must be visible on their `detectable_metrics` (|z| >= 3 against the 28
+# days before, checked by `adinsight warehouse anomalies`); `seasonality` and `data_late` are controls:
+# normal events the copilot must not report as incidents. `split` keeps 12 for development
+# and 28 for the final evaluation. Four pairs overlap in time on purpose (`overlaps_with`).
+anomalies:
+  - id: ANO-001
+    type: seasonality
+    app: null
+    scope: {countries: [US]}
+    start: '2026-05-25'
+    end: '2026-05-25'
+    params: {ecpm_multiplier: 1.12}
+    expected_cause: 'Memorial Day ở Mỹ: eCPM US tăng theo mùa vụ, không phải sự cố'
+    evidence_docs: [seasonal_calendar_2026]
+    split: test
+  - id: ANO-002
+    type: traffic_shift_low_tier
+    app: app_puzzle
+    scope: {countries: [VN, IN, ID, PH], campaign: puzzle_tiktok_t23}
+    detect_scope: {}
+    start: '2026-05-30'
+    end: '2026-06-05'
+    params: {extra_installs_per_day: 800}
+    expected_cause: Campaign puzzle_tiktok_t23 mở rộng target sang các nước T3 và đổ thêm khoảng 800 install/ngày;
+      eCPM toàn app giảm vì cơ cấu traffic dịch sang tier thấp, eCPM từng quốc gia gần như không đổi
+    evidence_docs: [campaign_brief_puzzle_tiktok_t23]
+    detectable_metrics: [ecpm, installs]
+    split: dev
+  - id: ANO-003
+    type: sdk_broken
+    app: app_cats
+    scope: {version: 2.8.0}
+    start: '2026-06-01'
+    end: '2026-06-07'
+    params: {show_rate_multiplier: 0.6, crash_free_rate: 0.965}
+    expected_cause: Bản 2.8.0 của Cats Merge Story nâng GMA SDK và làm quảng cáo không hiển thị được (show
+      rate giảm khoảng 40% trên version này); bản vá phát hành ngày 2026-06-08
+    evidence_docs: [release_note_app_cats_2.8.0, review_cluster_ads_not_showing_app_cats_2026-06-01]
+    detectable_metrics: [show_rate]
+    split: test
+  - id: ANO-004
+    type: sdk_broken
+    app: app_qr
+    scope: {version: 3.5.0}
+    start: '2026-06-04'
+    end: '2026-06-10'
+    params: {show_rate_multiplier: 0.6, crash_free_rate: 0.965}
+    expected_cause: Bản 3.5.0 của QR Scanner Pro nâng GMA SDK và làm quảng cáo không hiển thị được (show rate
+      giảm khoảng 40% trên version này); bản vá phát hành ngày 2026-06-11
+    evidence_docs: [release_note_app_qr_3.5.0, review_cluster_ads_not_showing_app_qr_2026-06-04]
+    detectable_metrics: [show_rate]
+    split: dev
+  - id: ANO-005
+    type: sdk_broken
+    app: app_puzzle
+    scope: {version: 1.11.0}
+    start: '2026-06-08'
+    end: '2026-06-14'
+    params: {show_rate_multiplier: 0.6, crash_free_rate: 0.965}
+    expected_cause: Bản 1.11.0 của Block Puzzle Go nâng GMA SDK và làm quảng cáo không hiển thị được (show
+      rate giảm khoảng 40% trên version này); bản vá phát hành ngày 2026-06-15
+    evidence_docs: [release_note_app_puzzle_1.11.0, review_cluster_ads_not_showing_app_puzzle_2026-06-08]
+    detectable_metrics: [show_rate]
+    split: test
+  - id: ANO-006
+    type: ad_source_lost_bidding
+    app: app_cats
+    scope: {countries: [US, JP, KR], format: interstitial, ad_source: meta}
+    start: '2026-06-11'
+    end: '2026-06-16'
+    params: {fill_multiplier: 0.0, ecpm_multiplier: 0.8}
+    expected_cause: Meta Audience Network mất bidding ở mediation group inter_T1 của Cats Merge Story (US,
+      JP, KR, interstitial); eCPM giảm vì bớt một nguồn cạnh tranh
+    evidence_docs: [mediation_log_2026-06-11_app_cats]
+    detectable_metrics: [impressions_by_ad_source, ecpm]
+    split: dev
+  - id: ANO-007
+    type: ad_source_lost_bidding
+    app: app_qr
+    scope: {countries: [US, GB, DE], format: interstitial, ad_source: applovin}
+    start: '2026-06-15'
+    end: '2026-06-20'
+    params: {fill_multiplier: 0.0, ecpm_multiplier: 0.8}
+    expected_cause: AppLovin mất bidding ở mediation group inter_T1 của QR Scanner Pro (US, GB, DE, interstitial);
+      eCPM giảm vì bớt một nguồn cạnh tranh
+    evidence_docs: [mediation_log_2026-06-15_app_qr]
+    detectable_metrics: [impressions_by_ad_source, ecpm]
+    split: test
+  - id: ANO-008
+    type: ad_source_lost_bidding
+    app: app_puzzle
+    scope: {countries: [US, GB], format: interstitial, ad_source: applovin}
+    start: '2026-06-18'
+    end: '2026-06-23'
+    params: {fill_multiplier: 0.0, ecpm_multiplier: 0.8}
+    expected_cause: AppLovin mất bidding ở mediation group inter_T1 của Block Puzzle Go (US, GB, interstitial);
+      eCPM giảm vì bớt một nguồn cạnh tranh
+    evidence_docs: [mediation_log_2026-06-18_app_puzzle]
+    detectable_metrics: [impressions_by_ad_source, ecpm]
+    split: test
+  - id: ANO-009
+    type: traffic_shift_low_tier
+    app: app_cats
+    scope: {countries: [VN, IN, ID, PH], campaign: cats_meta_t23}
+    detect_scope: {}
+    start: '2026-06-20'
+    end: '2026-06-26'
+    params: {extra_installs_per_day: 500}
+    expected_cause: Campaign cats_meta_t23 mở rộng target sang các nước T3 và đổ thêm khoảng 500 install/ngày;
+      eCPM toàn app giảm vì cơ cấu traffic dịch sang tier thấp, eCPM từng quốc gia gần như không đổi
+    evidence_docs: [campaign_brief_cats_meta_t23]
+    detectable_metrics: [ecpm, installs]
+    split: test
+  - id: ANO-010
+    type: data_late
+    app: app_qr
+    scope: {source: admob_network}
+    start: '2026-06-20'
+    end: '2026-06-20'
+    params: {delay_days: 3}
+    expected_cause: 'Báo cáo AdMob Network ngày 2026-06-20 của QR Scanner Pro về trễ 3 ngày: số ''giảm'' là
+      do thiếu dữ liệu, không phải sự cố'
+    split: test
+  - id: ANO-011
+    type: traffic_shift_low_tier
+    app: app_qr
+    scope: {countries: [VN, IN, ID, PH], campaign: qr_google_t23}
+    detect_scope: {}
+    start: '2026-06-24'
+    end: '2026-06-30'
+    params: {extra_installs_per_day: 500}
+    expected_cause: Campaign qr_google_t23 mở rộng target sang các nước T3 và đổ thêm khoảng 500 install/ngày;
+      eCPM toàn app giảm vì cơ cấu traffic dịch sang tier thấp, eCPM từng quốc gia gần như không đổi
+    evidence_docs: [campaign_brief_qr_google_t23]
+    detectable_metrics: [ecpm, installs]
+    split: test
+  - id: ANO-012
+    type: floor_too_high
+    app: app_puzzle
+    scope: {countries: [US, GB, DE], format: interstitial}
+    start: '2026-06-28'
+    end: '2026-07-03'
+    params: {fill_multiplier: 0.65, ecpm_multiplier: 1.22}
+    expected_cause: 'Floor eCPM của interstitial (US, GB, DE) trên Block Puzzle Go bị đặt quá cao: match rate
+      giảm khoảng 35%, eCPM tăng nhẹ nhưng doanh thu giảm'
+    evidence_docs: [change_log_floor_2026-06-28_app_puzzle]
+    detectable_metrics: [match_rate, ecpm]
+    split: dev
+    overlaps_with: ANO-014
+  - id: ANO-013
+    type: seasonality
+    app: null
+    scope: {countries: [US, GB, DE, JP, KR]}
+    start: '2026-06-29'
+    end: '2026-06-30'
+    params: {ecpm_multiplier: 1.1}
+    expected_cause: 'Cuối quý 2, nhà quảng cáo xả ngân sách: eCPM T1 tăng, không phải sự cố'
+    evidence_docs: [seasonal_calendar_2026]
+    split: dev
+  - id: ANO-014
+    type: cpi_increase
+    app: app_puzzle
+    scope: {campaign: puzzle_google_t1}
+    start: '2026-06-30'
+    end: '2026-07-06'
+    params: {cpi_multiplier: 1.6}
+    expected_cause: CPI của campaign puzzle_google_t1 tăng khoảng 60% (không có tài liệu giải thích); ROAS
+      D7 của các cohort này giảm
+    evidence_docs: []
+    detectable_metrics: [cpi]
+    split: test
+    overlaps_with: ANO-012
+  - id: ANO-015
+    type: floor_too_high
+    app: app_cats
+    scope: {countries: [US], format: interstitial}
+    start: '2026-07-02'
+    end: '2026-07-07'
+    params: {fill_multiplier: 0.65, ecpm_multiplier: 1.22}
+    expected_cause: 'Floor eCPM của interstitial (US) trên Cats Merge Story bị đặt quá cao: match rate giảm
+      khoảng 35%, eCPM tăng nhẹ nhưng doanh thu giảm'
+    evidence_docs: [change_log_floor_2026-07-02_app_cats]
+    detectable_metrics: [match_rate, ecpm]
+    split: test
+    overlaps_with: ANO-017
+  - id: ANO-016
+    type: seasonality
+    app: null
+    scope: {countries: [US]}
+    start: '2026-07-03'
+    end: '2026-07-05'
+    params: {ecpm_multiplier: 1.18}
+    expected_cause: 'Lễ Độc lập Mỹ (4/7): eCPM US tăng theo mùa vụ, không phải sự cố'
+    evidence_docs: [seasonal_calendar_2026]
+    split: test
+  - id: ANO-017
+    type: cpi_increase
+    app: app_cats
+    scope: {campaign: cats_google_t1}
+    start: '2026-07-03'
+    end: '2026-07-09'
+    params: {cpi_multiplier: 1.6}
+    expected_cause: CPI của campaign cats_google_t1 tăng khoảng 60% (không có tài liệu giải thích); ROAS D7
+      của các cohort này giảm
+    evidence_docs: []
+    detectable_metrics: [cpi]
+    split: test
+    overlaps_with: ANO-015
+  - id: ANO-018
+    type: floor_too_high
+    app: app_qr
+    scope: {countries: [US], format: interstitial}
+    start: '2026-07-04'
+    end: '2026-07-09'
+    params: {fill_multiplier: 0.65, ecpm_multiplier: 1.22}
+    expected_cause: 'Floor eCPM của interstitial (US) trên QR Scanner Pro bị đặt quá cao: match rate giảm
+      khoảng 35%, eCPM tăng nhẹ nhưng doanh thu giảm'
+    evidence_docs: [change_log_floor_2026-07-04_app_qr]
+    detectable_metrics: [match_rate, ecpm]
+    split: test
+    overlaps_with: null
+  - id: ANO-019
+    type: serving_restriction
+    app: app_puzzle
+    start: '2026-07-08'
+    end: '2026-07-12'
+    params: {restricted_share: 0.7, fill_multiplier: 0.25, ecpm_multiplier: 0.6}
+    expected_cause: 'AdMob áp giới hạn phân phối quảng cáo (limited ad serving) lên Block Puzzle Go: khoảng
+      70% request bị giới hạn, impression giảm mạnh'
+    evidence_docs: [policy_email_2026-07-08_app_puzzle]
+    detectable_metrics: [ad_impressions]
+    split: dev
+    overlaps_with: null
+  - id: ANO-020
+    type: data_late
+    app: app_puzzle
+    scope: {source: firebase}
+    start: '2026-07-08'
+    end: '2026-07-08'
+    params: {delay_days: 3}
+    expected_cause: 'Bảng export Firebase ngày 2026-07-08 của Block Puzzle Go về trễ 3 ngày: DAU ''giảm''
+      là do thiếu dữ liệu'
+    split: dev
+  - id: ANO-021
+    type: cpi_increase
+    app: app_qr
+    scope: {campaign: qr_meta_t1}
+    start: '2026-07-10'
+    end: '2026-07-15'
+    params: {cpi_multiplier: 1.6}
+    expected_cause: CPI của campaign qr_meta_t1 tăng khoảng 60% (không có tài liệu giải thích); ROAS D7 của
+      các cohort này giảm
+    evidence_docs: []
+    detectable_metrics: [cpi]
+    split: test
+    overlaps_with: null
+  - id: ANO-022
+    type: sdk_broken
+    app: app_cats
+    scope: {version: 2.11.0}
+    start: '2026-07-13'
+    end: '2026-07-19'
+    params: {show_rate_multiplier: 0.6, crash_free_rate: 0.965}
+    expected_cause: Bản 2.11.0 của Cats Merge Story nâng GMA SDK và làm quảng cáo không hiển thị được (show
+      rate giảm khoảng 40% trên version này); bản vá phát hành ngày 2026-07-20
+    evidence_docs: [release_note_app_cats_2.11.0, review_cluster_ads_not_showing_app_cats_2026-07-13]
+    detectable_metrics: [show_rate]
+    split: test
+  - id: ANO-023
+    type: interstitial_frequency
+    app: app_puzzle
+    scope: {format: interstitial}
+    detect_scope: {}
+    start: '2026-07-13'
+    end: '2026-07-19'
+    params: {requests_multiplier: 1.8, retention_multiplier: 0.65}
+    expected_cause: 'Rollout experiment EXP-021 tăng tần suất interstitial trên Block Puzzle Go: impressions/DAU
+      tăng, doanh thu ngắn hạn tăng nhưng retention D1 giảm'
+    evidence_docs: [experiment_card_EXP-021, review_cluster_too_many_ads_app_puzzle_2026-07-13]
+    detectable_metrics: [imps_per_dau, retention_d1]
+    split: test
+    overlaps_with: null
+  - id: ANO-024
+    type: sdk_broken
+    app: app_qr
+    scope: {version: 3.8.0}
+    start: '2026-07-16'
+    end: '2026-07-22'
+    params: {show_rate_multiplier: 0.6, crash_free_rate: 0.965}
+    expected_cause: Bản 3.8.0 của QR Scanner Pro nâng GMA SDK và làm quảng cáo không hiển thị được (show rate
+      giảm khoảng 40% trên version này); bản vá phát hành ngày 2026-07-23
+    evidence_docs: [release_note_app_qr_3.8.0, review_cluster_ads_not_showing_app_qr_2026-07-16]
+    detectable_metrics: [show_rate]
+    split: test
+  - id: ANO-025
+    type: sdk_broken
+    app: app_puzzle
+    scope: {version: 1.14.0}
+    start: '2026-07-20'
+    end: '2026-07-26'
+    params: {show_rate_multiplier: 0.6, crash_free_rate: 0.965}
+    expected_cause: Bản 1.14.0 của Block Puzzle Go nâng GMA SDK và làm quảng cáo không hiển thị được (show
+      rate giảm khoảng 40% trên version này); bản vá phát hành ngày 2026-07-27
+    evidence_docs: [release_note_app_puzzle_1.14.0, review_cluster_ads_not_showing_app_puzzle_2026-07-20]
+    detectable_metrics: [show_rate]
+    split: test
+  - id: ANO-026
+    type: interstitial_frequency
+    app: app_cats
+    scope: {format: interstitial}
+    detect_scope: {}
+    start: '2026-07-22'
+    end: '2026-07-28'
+    params: {requests_multiplier: 1.8, retention_multiplier: 0.65}
+    expected_cause: 'Rollout experiment EXP-024 tăng tần suất interstitial trên Cats Merge Story: impressions/DAU
+      tăng, doanh thu ngắn hạn tăng nhưng retention D1 giảm'
+    evidence_docs: [experiment_card_EXP-024, review_cluster_too_many_ads_app_cats_2026-07-22]
+    detectable_metrics: [imps_per_dau, retention_d1]
+    split: dev
+    overlaps_with: null
+  - id: ANO-027
+    type: serving_restriction
+    app: app_qr
+    start: '2026-07-26'
+    end: '2026-07-30'
+    params: {restricted_share: 0.7, fill_multiplier: 0.25, ecpm_multiplier: 0.6}
+    expected_cause: 'AdMob áp giới hạn phân phối quảng cáo (limited ad serving) lên QR Scanner Pro: khoảng
+      70% request bị giới hạn, impression giảm mạnh'
+    evidence_docs: [policy_email_2026-07-26_app_qr]
+    detectable_metrics: [ad_impressions]
+    split: test
+    overlaps_with: ANO-028
+  - id: ANO-028
+    type: cpi_increase
+    app: app_qr
+    scope: {campaign: qr_google_t1}
+    start: '2026-07-28'
+    end: '2026-08-03'
+    params: {cpi_multiplier: 1.6}
+    expected_cause: CPI của campaign qr_google_t1 tăng khoảng 60% (không có tài liệu giải thích); ROAS D7
+      của các cohort này giảm
+    evidence_docs: []
+    detectable_metrics: [cpi]
+    split: dev
+    overlaps_with: ANO-027
+  - id: ANO-029
+    type: traffic_shift_low_tier
+    app: app_puzzle
+    scope: {countries: [VN, IN, ID, PH], campaign: puzzle_unity_ww}
+    detect_scope: {}
+    start: '2026-07-30'
+    end: '2026-08-05'
+    params: {extra_installs_per_day: 800}
+    expected_cause: Campaign puzzle_unity_ww mở rộng target sang các nước T3 và đổ thêm khoảng 800 install/ngày;
+      eCPM toàn app giảm vì cơ cấu traffic dịch sang tier thấp, eCPM từng quốc gia gần như không đổi
+    evidence_docs: [campaign_brief_puzzle_unity_ww]
+    detectable_metrics: [ecpm, installs]
+    split: test
+  - id: ANO-030
+    type: serving_restriction
+    app: app_cats
+    start: '2026-07-31'
+    end: '2026-08-04'
+    params: {restricted_share: 0.7, fill_multiplier: 0.25, ecpm_multiplier: 0.6}
+    expected_cause: 'AdMob áp giới hạn phân phối quảng cáo (limited ad serving) lên Cats Merge Story: khoảng
+      70% request bị giới hạn, impression giảm mạnh'
+    evidence_docs: [policy_email_2026-07-31_app_cats]
+    detectable_metrics: [ad_impressions]
+    split: test
+    overlaps_with: null
+  - id: ANO-031
+    type: ad_source_lost_bidding
+    app: app_cats
+    scope: {countries: [US, GB, DE], format: rewarded, ad_source: applovin}
+    start: '2026-08-05'
+    end: '2026-08-10'
+    params: {fill_multiplier: 0.0, ecpm_multiplier: 0.8}
+    expected_cause: AppLovin mất bidding ở mediation group reward_T1 của Cats Merge Story (US, GB, DE, rewarded);
+      eCPM giảm vì bớt một nguồn cạnh tranh
+    evidence_docs: [mediation_log_2026-08-05_app_cats]
+    detectable_metrics: [impressions_by_ad_source, ecpm]
+    split: test
+  - id: ANO-032
+    type: data_late
+    app: app_cats
+    scope: {source: mmp}
+    start: '2026-08-05'
+    end: '2026-08-05'
+    params: {delay_days: 3}
+    expected_cause: 'Dữ liệu install từ MMP ngày 2026-08-05 của Cats Merge Story về trễ 3 ngày: install ''giảm''
+      là do thiếu dữ liệu'
+    split: test
+  - id: ANO-033
+    type: ad_source_lost_bidding
+    app: app_qr
+    scope: {countries: [BR, MX], format: banner, ad_source: meta}
+    start: '2026-08-07'
+    end: '2026-08-12'
+    params: {fill_multiplier: 0.0, ecpm_multiplier: 0.8}
+    expected_cause: Meta Audience Network mất bidding ở mediation group banner_T2 của QR Scanner Pro (BR,
+      MX, banner); eCPM giảm vì bớt một nguồn cạnh tranh
+    evidence_docs: [mediation_log_2026-08-07_app_qr]
+    detectable_metrics: [impressions_by_ad_source, ecpm]
+    split: dev
+  - id: ANO-034
+    type: ad_source_lost_bidding
+    app: app_puzzle
+    scope: {countries: [BR, MX, TR, TH], format: rewarded, ad_source: unity}
+    start: '2026-08-09'
+    end: '2026-08-14'
+    params: {fill_multiplier: 0.0, ecpm_multiplier: 0.8}
+    expected_cause: Unity Ads mất bidding ở mediation group reward_T2 của Block Puzzle Go (BR, MX, TR, TH,
+      rewarded); eCPM giảm vì bớt một nguồn cạnh tranh
+    evidence_docs: [mediation_log_2026-08-09_app_puzzle]
+    detectable_metrics: [impressions_by_ad_source, ecpm]
+    split: test
+  - id: ANO-035
+    type: traffic_shift_low_tier
+    app: app_cats
+    scope: {countries: [VN, IN, ID, PH], campaign: cats_google_ww}
+    detect_scope: {}
+    start: '2026-08-13'
+    end: '2026-08-19'
+    params: {extra_installs_per_day: 500}
+    expected_cause: Campaign cats_google_ww mở rộng target sang các nước T3 và đổ thêm khoảng 500 install/ngày;
+      eCPM toàn app giảm vì cơ cấu traffic dịch sang tier thấp, eCPM từng quốc gia gần như không đổi
+    evidence_docs: [campaign_brief_cats_google_ww]
+    detectable_metrics: [ecpm, installs]
+    split: dev
+  - id: ANO-036
+    type: traffic_shift_low_tier
+    app: app_qr
+    scope: {countries: [VN, IN, ID, PH], campaign: qr_tiktok_ww}
+    detect_scope: {}
+    start: '2026-08-15'
+    end: '2026-08-21'
+    params: {extra_installs_per_day: 500}
+    expected_cause: Campaign qr_tiktok_ww mở rộng target sang các nước T3 và đổ thêm khoảng 500 install/ngày;
+      eCPM toàn app giảm vì cơ cấu traffic dịch sang tier thấp, eCPM từng quốc gia gần như không đổi
+    evidence_docs: [campaign_brief_qr_tiktok_ww]
+    detectable_metrics: [ecpm, installs]
+    split: test
+  - id: ANO-037
+    type: interstitial_frequency
+    app: app_puzzle
+    scope: {format: interstitial}
+    detect_scope: {}
+    start: '2026-08-17'
+    end: '2026-08-23'
+    params: {requests_multiplier: 1.8, retention_multiplier: 0.65}
+    expected_cause: 'Rollout experiment EXP-027 tăng tần suất interstitial trên Block Puzzle Go: impressions/DAU
+      tăng, doanh thu ngắn hạn tăng nhưng retention D1 giảm'
+    evidence_docs: [experiment_card_EXP-027, review_cluster_too_many_ads_app_puzzle_2026-08-17]
+    detectable_metrics: [imps_per_dau, retention_d1]
+    split: dev
+    overlaps_with: ANO-038
+  - id: ANO-038
+    type: floor_too_high
+    app: app_puzzle
+    scope: {countries: [BR, MX], format: rewarded}
+    start: '2026-08-19'
+    end: '2026-08-24'
+    params: {fill_multiplier: 0.65, ecpm_multiplier: 1.22}
+    expected_cause: 'Floor eCPM của rewarded (BR, MX) trên Block Puzzle Go bị đặt quá cao: match rate giảm
+      khoảng 35%, eCPM tăng nhẹ nhưng doanh thu giảm'
+    evidence_docs: [change_log_floor_2026-08-19_app_puzzle]
+    detectable_metrics: [match_rate, ecpm]
+    split: test
+    overlaps_with: ANO-037
+  - id: ANO-039
+    type: interstitial_frequency
+    app: app_cats
+    scope: {format: interstitial}
+    detect_scope: {}
+    start: '2026-08-22'
+    end: '2026-08-28'
+    params: {requests_multiplier: 1.8, retention_multiplier: 0.65}
+    expected_cause: 'Rollout experiment EXP-030 tăng tần suất interstitial trên Cats Merge Story: impressions/DAU
+      tăng, doanh thu ngắn hạn tăng nhưng retention D1 giảm'
+    evidence_docs: [experiment_card_EXP-030, review_cluster_too_many_ads_app_cats_2026-08-22]
+    detectable_metrics: [imps_per_dau, retention_d1]
+    split: test
+    overlaps_with: null
+  - id: ANO-040
+    type: serving_restriction
+    app: app_qr
+    start: '2026-08-23'
+    end: '2026-08-27'
+    params: {restricted_share: 0.7, fill_multiplier: 0.25, ecpm_multiplier: 0.6}
+    expected_cause: 'AdMob áp giới hạn phân phối quảng cáo (limited ad serving) lên QR Scanner Pro: khoảng
+      70% request bị giới hạn, impression giảm mạnh'
+    evidence_docs: [policy_email_2026-08-23_app_qr]
+    detectable_metrics: [ad_impressions]
+    split: test
+    overlaps_with: null
